@@ -3,13 +3,14 @@ import numpy as np
 from tqdm import tqdm
 
 _VITPOSE = "https://huggingface.co/JunkyByte/easy_ViTPose/resolve/main/onnx/coco/vitpose-b-coco.onnx"
-LABELS = ("ready", "forehand", "backhand", "serve", "volley")
+LABELS = ("ready", "forehand", "backhand", "serve", "volley", "smash")
 CN = {
     "ready": "准备",
     "forehand": "正手",
     "backhand": "反手",
     "serve": "发球",
     "volley": "截击",
+    "smash": "高压",
 }
 _BONES = (
     (5, 7), (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12),
@@ -31,12 +32,23 @@ def _preload_cudnn():
     import glob
     import os
 
+    roots = []
+    try:
+        import nvidia.cudnn as cudnn
+
+        roots.extend(list(cudnn.__path__))
+    except ImportError:
+        pass
     try:
         import nvidia
+
+        roots.extend(list(getattr(nvidia, "__path__", [])))
     except ImportError:
-        return
-    base = os.path.dirname(nvidia.__file__)
-    paths = glob.glob(os.path.join(base, "*", "lib", "lib*.so*"))
+        pass
+    paths = []
+    for root in roots:
+        paths.extend(glob.glob(os.path.join(root, "lib", "lib*.so*")))
+        paths.extend(glob.glob(os.path.join(root, "*", "lib", "lib*.so*")))
     order = ("nvjitlink", "cudart", "cublas", "cufft", "curand", "cusparse", "cusolver", "nvrtc", "cudnn")
 
     def key(path):
@@ -164,8 +176,10 @@ def _raw(seq):
     height = (float(b["mid"][1]) - float(w[1])) / torso
     above_nose = float(b["nose_y"]) - float(w[1]) > 0.15 * torso
     travel = max(lw, rw)
+    other = b.get("rw" if use_l else "lw")
+    other_h = (float(b["mid"][1]) - float(other[1])) / torso if other is not None else 1.0
     if height > 0.75 and above_nose:
-        return "serve"
+        return "smash" if other_h < 0.2 else "serve"
     if travel > 0.65 * sw and abs(side) > 0.15:
         return "forehand" if side > 0 else "backhand"
     if travel < 0.45 * sw and -0.35 < height < 0.55 and _bent(b, "l" if use_l else "r"):

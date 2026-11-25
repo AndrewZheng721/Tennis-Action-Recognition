@@ -83,7 +83,7 @@ def parse_args():
     parser.add_argument("--pose-weights", default=None, help="person 检测权重，默认 yolo26m.pt")
     parser.add_argument("--bounce-weights", default=None)
     parser.add_argument("--ablation", action="store_true", help="四个姿态模型加球拍位置对照")
-    parser.add_argument("--action", action="store_true", help="ViTPose 骨架并判断准备/正手/反手/发球/截击")
+    parser.add_argument("--action", action="store_true", help="ViTPose 骨架并判断准备/正手/反手/发球/截击/高压")
     return parser.parse_args()
 
 
