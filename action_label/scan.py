@@ -236,12 +236,24 @@ def build(video, ball, rescan=False):
         fps = float(old.get("fps") or fps)
     else:
         total, fps, samples = scan_court(video, stride)
+        save_marks(video, {
+            "fps": fps,
+            "total": total,
+            "samples": samples,
+            "skip": skip_ranges(samples, total),
+            "hits": (old or {}).get("hits") or [],
+            "labels": (old or {}).get("labels") or {},
+            "last": (old or {}).get("last"),
+            "ball": (old or {}).get("ball"),
+        })
     ranges = skip_ranges(samples, total)
-    ball_path = find_ball(video, ball)
-    if not ball_path and old and old.get("ball") and Path(old["ball"]).is_file():
+    ball_path = find_ball(video, ball) if ball else find_ball(video, "")
+    if not ball_path and old and not rescan and old.get("ball") and Path(old["ball"]).is_file():
         ball_path = old["ball"]
     if not ball_path:
-        raise SystemExit("没有击球帧。加上 --ball，指向 score.json 或 ball_tracking.json")
+        from action_label.hits import scan_hits
+
+        ball_path = scan_hits(video, ranges, fps, total)
     hits = [h for h in thin(read_hits(ball_path, fps), max(8, int(round(fps * 0.25)))) if not in_skip(h, ranges)]
     labels = {}
     if old:
