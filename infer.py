@@ -2,10 +2,15 @@
 """
 第三步: 动作识别推理 + 标注视频渲染
 
-流程: skeleton json -> (复用缓存或现场提取 ViT 特征) -> 时序Transformer softmax
-      -> 滑窗概率按帧聚合 -> 渲染 (骨架插值防闪烁 + 人物框上方大字动作标签)
+流程: skeleton json (extract_pose.py, RTM 链) -> (复用缓存或现场提取 ViT 特征)
+      -> 时序Transformer 5 折集成 softmax -> 滑窗概率按帧聚合
+      -> 渲染 (骨架插值防闪烁 + 人物框上方大字动作标签)
       可选 (--court-weights): 本仓库 src/court 球场关键点检测 + 右侧俯视热力图
       (球场 1.5x, JET 热力, 90 帧轨迹尾迹, 底部大字号跑动统计) + 关键点连线
+
+默认权重: weights/action_transformer_rtm_ssl_fold{0..4}.pt (最优, Elev-12 macro 87.9%)
+多视角权重: --ckpts weights/action_transformer_rtm_v2_fold{0..4}.pt
+           (训练池含左/右/正面视角, 侧面/正面 footage 更稳, Elev-12 82.9%)
 
 用法:
   # 基础动作识别
@@ -34,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(HERE)          # 本目录置于仓库根时指向仓库根
 DOUBLES_WIDTH, COURT_LENGTH = 10.97, 23.77
 FPS = 30
-DEFAULT_CKPTS = [os.path.join(HERE, "weights", f"action_transformer_3cls_fold{i}.pt")
+DEFAULT_CKPTS = [os.path.join(HERE, "weights", f"action_transformer_rtm_ssl_fold{i}.pt")
                  for i in range(5)]
 
 BONES = [(0, 1), (1, 3), (3, 5), (5, 7), (7, 9), (0, 2), (2, 4), (4, 6), (6, 8), (8, 10),

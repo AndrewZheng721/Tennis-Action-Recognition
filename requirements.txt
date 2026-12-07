@@ -1,10 +1,19 @@
-# ---- 第一步: MediaPipe 骨架提取 (纯 CPU) ----
-mediapipe==0.10.9
+# ---- 第一步: 骨架提取 (RTM 链, 默认) ----
+# 阶段 A: RF-DETR 检测 (首次运行自动下载 rf-detr-base.pth 约 370MB)
+rfdetr>=1.0
+# 阶段 B: RTMPose-x 2D (onnxruntime CPU; onnx 模型需单独下载, 见 README)
+rtmlib>=0.0.1
+onnxruntime>=1.16
+scipy>=1.10
+# 阶段 C: VP3D-TCN 3D 提升 (torch, 权重随仓库 weights/vp3d_tcn_lifter.pt)
+torch>=2.1
 opencv-python>=4.8
 numpy>=1.24
 
+# ---- 第一步备用: legacy MediaPipe 链 (--chain mediapipe, 纯 CPU) ----
+# mediapipe==0.10.9   # 仅在需要使用 legacy 链时安装
+
 # ---- 第二/三步: ViT 特征提取 + 推理 (GPU) ----
-# 按 CUDA 版本从 https://pytorch.org 安装, 开发机为 torch 2.12.0+cu130
-torch>=2.1
+# torch 按 CUDA 版本从 https://pytorch.org 安装, 开发机为 torch 2.12.0+cu130
 transformers==4.49.0   # Qwen2.5-VL ViT 内部结构与此版本绑定, 请勿升级
 Pillow>=10.0

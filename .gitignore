@@ -5,3 +5,4 @@ outputs/
 *.mp4
 *.avi
 !weights/*.pt
+weights/*.onnx

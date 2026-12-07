@@ -2,7 +2,8 @@
 """
 第二步: 冻结 Qwen2.5-VL Vision Tower 逐帧特征提取 (GPU)
 
-输入: extract_pose.py 输出的 skeleton JSON (COCO17 3D)
+输入: extract_pose.py 输出的 skeleton JSON (COCO17 3D; RTM 链与 legacy
+      MediaPipe 链的 schema 一致, 均可直接输入)
 处理: 30 帧滑窗 (默认 stride=1), 每窗按 3D 包围盒归一化后渲染成双视角骨架图
       (左半正面 x,-y / 右半侧面 z,-y, 448x448), 逐帧过冻结 ViT 并 mean-pool 成 1280 维
 输出: npz {"feats": [N,30,1280] float16, "starts": [N] int64}
