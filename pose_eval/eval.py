@@ -203,7 +203,7 @@ def run_model(name, gts, args):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--root", default="Tennis Player Actions Dataset for Human Pose Estimation")
+    p.add_argument("--root", default="Tennis_Mendeley_Dataset")
     p.add_argument("--models", nargs="+", default=["rtmpose", "yolo26", "vitpose"])
     p.add_argument("--det", default="weights/yolo26m.pt")
     p.add_argument("--yolo-pose", default="weights/yolo26m-pose.pt")
