@@ -110,6 +110,9 @@ def _device():
 
 
 def load_rtmpose():
+    from action_models.pose import _preload_cudnn
+
+    _preload_cudnn()
     from rtmlib import RTMPose
 
     kw = dict(onnx_model=_RTMPOSE, model_input_size=(192, 256), to_openpose=False, backend="onnxruntime")
