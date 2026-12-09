@@ -42,7 +42,7 @@ def confusion(pred, gold):
     return mat
 
 
-def evaluate(ckpt, joints, scores_np, lengths, labels, device):
+def evaluate(ckpt, joints, scores_np, lengths, labels, device, space):
     pack = torch.load(ckpt, map_location="cpu")
     name = pack.get("model")
     if name is None:
@@ -50,7 +50,7 @@ def evaluate(ckpt, joints, scores_np, lengths, labels, device):
     model = build(name).to(device)
     model.load_state_dict(pack["state"])
     model.eval()
-    loader = DataLoader(Clips(joints, scores_np, lengths, labels, False), batch_size=8, shuffle=False)
+    loader = DataLoader(Clips(joints, scores_np, lengths, labels, False, space), batch_size=8, shuffle=False)
     pred = []
     elapsed = 0.0
     n = 0
@@ -86,8 +86,14 @@ def main():
     p.add_argument("--data", default="action_label/data/test.npz")
     p.add_argument("--ckpt", nargs="+", required=True)
     p.add_argument("--out", default="action_models/runs/test.csv")
+    p.add_argument("--space", default="auto", choices=["auto", "2d", "3d"])
     args = p.parse_args()
     joints, sc, lengths, labels, _ = load_clips(args.data)
+    if args.space == "auto":
+        step = max(1, len(lengths) // 20)
+        zs = [float(np.abs(joints[i, : max(1, int(lengths[i])), :, 2]).mean()) for i in range(0, len(lengths), step)]
+        args.space = "3d" if zs and float(np.mean(zs)) > 1e-3 else "2d"
+    print("space", args.space)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("test", len(labels))
     out = Path(args.out)
@@ -96,7 +102,7 @@ def main():
         w = csv.writer(f)
         w.writerow(["model", "n", "accuracy", "macro_f1", "weighted_f1", "ms", "class", "precision", "recall", "f1", "support"])
         for ckpt in args.ckpt:
-            result = evaluate(ckpt, joints, sc, lengths, labels, device)
+            result = evaluate(ckpt, joints, sc, lengths, labels, device, args.space)
             print(
                 result["name"],
                 f"acc {result['acc']:.4f}",

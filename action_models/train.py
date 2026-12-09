@@ -116,8 +116,8 @@ def fit(name, args, joints, scores, lengths, labels, subjects, device):
     if args.lr:
         cfg["lr"] = args.lr
     train_i, val_i = split_subjects(subjects)
-    train_set = Clips(joints[train_i], scores[train_i], lengths[train_i], labels[train_i], True)
-    val_set = Clips(joints[val_i], scores[val_i], lengths[val_i], labels[val_i], False)
+    train_set = Clips(joints[train_i], scores[train_i], lengths[train_i], labels[train_i], True, args.space)
+    val_set = Clips(joints[val_i], scores[val_i], lengths[val_i], labels[val_i], False, args.space)
     train_loader = DataLoader(train_set, batch_size=cfg["batch"], shuffle=True, num_workers=0, pin_memory=device.type == "cuda")
     val_loader = DataLoader(val_set, batch_size=cfg["batch"], shuffle=False, num_workers=0, pin_memory=device.type == "cuda")
     if len(train_i) == 0 or len(val_i) == 0:
@@ -144,10 +144,10 @@ def fit(name, args, joints, scores, lengths, labels, subjects, device):
         tr_loss, tr_acc, tr_f1 = run_epoch(model, train_loader, opt, loss_fn, device, True)
         va_loss, va_acc, va_f1 = run_epoch(model, val_loader, opt, loss_fn, device, False)
         print(f"{name} epoch {epoch} lr {lr:.6f} train {tr_loss:.4f} {tr_acc:.4f} {tr_f1:.4f} val {va_loss:.4f} {va_acc:.4f} {va_f1:.4f}")
-        torch.save({"model": name, "labels": LABELS, "state": model.state_dict(), "epoch": epoch, "val_f1": va_f1}, out / "last.pt")
+        torch.save({"model": name, "labels": LABELS, "state": model.state_dict(), "epoch": epoch, "val_f1": va_f1, "space": args.space}, out / "last.pt")
         if va_f1 >= best:
             best = va_f1
-            torch.save({"model": name, "labels": LABELS, "state": model.state_dict(), "epoch": epoch, "val_f1": va_f1}, out / "best.pt")
+            torch.save({"model": name, "labels": LABELS, "state": model.state_dict(), "epoch": epoch, "val_f1": va_f1, "space": args.space}, out / "best.pt")
     print(name, "best_macro_f1", f"{best:.4f}", out / "best.pt")
 
 
@@ -161,10 +161,16 @@ def main():
     p.add_argument("--lr", type=float, default=0.0)
     p.add_argument("--pretrain", default="")
     p.add_argument("--seed", type=int, default=2023)
+    p.add_argument("--space", default="auto", choices=["auto", "2d", "3d"])
     args = p.parse_args()
     seed_all(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     joints, scores, lengths, labels, subjects = load_clips(args.data)
+    if args.space == "auto":
+        step = max(1, len(lengths) // 20)
+        zs = [float(np.abs(joints[i, : max(1, int(lengths[i])), :, 2]).mean()) for i in range(0, len(lengths), step)]
+        args.space = "3d" if zs and float(np.mean(zs)) > 1e-3 else "2d"
+    print("space", args.space)
     names = [args.model] if args.model != "all" else list(MODELS)
     held = sorted({int(s) for s in subjects if int(s) % 5 == 0 and int(s) > 0})
     print("val subjects", held)

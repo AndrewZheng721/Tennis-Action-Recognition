@@ -4,7 +4,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from action_models.common import sample_norm
+from action_models.common import sample_norm, sample_norm3d
 
 
 def save_clips(path, joints, scores, lengths, labels, subjects):
@@ -33,17 +33,19 @@ def split_subjects(subjects):
 
 
 class Clips(Dataset):
-    def __init__(self, joints, scores, lengths, labels, train):
+    def __init__(self, joints, scores, lengths, labels, train, space="2d"):
         self.joints = joints
         self.scores = scores
         self.lengths = lengths
         self.labels = labels
         self.train = train
+        self.space = space
 
     def __len__(self):
         return len(self.labels)
 
     def __getitem__(self, i):
         n = int(self.lengths[i])
-        x = sample_norm(self.joints[i, :n], self.scores[i, :n], self.train)
+        norm = sample_norm3d if self.space == "3d" else sample_norm
+        x = norm(self.joints[i, :n], self.scores[i, :n], self.train)
         return torch.from_numpy(x), int(self.labels[i])

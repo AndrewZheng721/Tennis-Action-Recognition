@@ -35,8 +35,7 @@ def folder_label(name):
     return _FOLDER.get(key)
 
 
-def sample_norm(seq, score, train):
-    n = len(seq)
+def frame_index(n, train):
     length = T
     if n >= length:
         if train:
@@ -48,7 +47,11 @@ def sample_norm(seq, score, train):
             idx = np.linspace(0, n - 1, length)
     else:
         idx = np.linspace(0, max(n - 1, 0), length)
-    idx = np.clip(np.round(idx).astype(np.int64), 0, max(n - 1, 0))
+    return np.clip(np.round(idx).astype(np.int64), 0, max(n - 1, 0))
+
+
+def sample_norm(seq, score, train):
+    idx = frame_index(len(seq), train)
     xy = seq[idx, :, :2].astype(np.float32).copy()
     valid = score[idx].astype(np.float32) >= 0.3
     both = valid[:, 11] & valid[:, 12]
@@ -70,6 +73,32 @@ def sample_norm(seq, score, train):
     xy[~valid] = 0
     if train:
         xy += np.random.randn(*xy.shape).astype(np.float32) * 0.01
-    out = np.zeros((length, 17, 3), np.float32)
+    out = np.zeros((T, 17, 3), np.float32)
     out[:, :, :2] = xy
     return out
+
+
+def sample_norm3d(seq, score, train):
+    idx = frame_index(len(seq), train)
+    xyz = seq[idx].astype(np.float32).copy()
+    valid = score[idx].astype(np.float32) >= 0.3
+    both = valid[:, 11] & valid[:, 12]
+    center = np.zeros(3, np.float32)
+    if both.any():
+        center = np.median((xyz[both, 11] + xyz[both, 12]) * 0.5, axis=0)
+    else:
+        pts = xyz.reshape(-1, 3)[valid.reshape(-1)]
+        if len(pts):
+            center = np.median(pts, axis=0)
+    xyz -= center
+    use = both & valid[:, 5] & valid[:, 6]
+    if use.any():
+        torso = np.linalg.norm(xyz[use][:, 5:7].mean(1) - xyz[use][:, 11:13].mean(1), axis=-1)
+        scale = float(np.median(torso))
+    else:
+        scale = float(np.linalg.norm(xyz.reshape(-1, 3), axis=-1).mean()) + 1e-3
+    xyz /= max(scale, 1e-3)
+    xyz[~valid] = 0
+    if train:
+        xyz += np.random.randn(*xyz.shape).astype(np.float32) * 0.01
+    return xyz

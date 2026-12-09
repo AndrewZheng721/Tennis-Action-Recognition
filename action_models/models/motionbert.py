@@ -129,6 +129,9 @@ class DSTformer(nn.Module):
         x = self.norm(x).reshape(b, f, j, -1)
         return self.pre_logits(x)
 
+    def lift(self, x):
+        return self.head(self.get_representation(x))
+
 
 def coco_to_h36m(x):
     y = x.new_zeros(x.shape)
