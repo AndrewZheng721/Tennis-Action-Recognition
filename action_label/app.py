@@ -162,7 +162,8 @@ def run(video, ball, out, rescan):
         elif action is None and ord("1") <= code <= ord("5"):
             action = CLASSES[code - ord("1")]
         if action in ("prev", "next"):
-            fid = _jump(hits, fid, -1 if action == "prev" else 1)
+            labeled = [int(k) for k in (marks.get("labels") or {})]
+            fid = _jump(sorted(set(hits) | set(labeled)), fid, -1 if action == "prev" else 1)
             toast = ""
         elif action in ("back", "fwd"):
             fid = _step(fid, -1 if action == "back" else 1, int(marks["total"]), marks.get("skip") or [])
