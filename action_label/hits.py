@@ -27,7 +27,8 @@ def play_spans(ranges, total):
 def scan_hits(video, ranges, fps, total):
     from src.ball.tracknet_tracker import TrackNetBallTracker, default_ball_weights
 
-    weights, backend = default_ball_weights()
+    ft = Path("weights/tracknet_ft.pth")
+    weights, backend = (str(ft), "tracknet") if ft.is_file() else default_ball_weights()
     if backend != "tracknet" or not Path(weights).is_file():
         raise SystemExit(f"找不到 TrackNet 权重: {weights}")
     tracker = TrackNetBallTracker(weights)
